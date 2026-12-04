@@ -8,7 +8,6 @@ export type Quality = {
   model: RemovalModel
   /** Bytes fetched on first use: the model plus the CPU ONNX runtime. */
   downloadBytes: number
-  blurb: string
   note: string
 }
 
@@ -22,16 +21,14 @@ export const QUALITIES: readonly Quality[] = [
     label: 'Balanced',
     model: 'isnet_fp16',
     downloadBytes: 88_152_708 + RUNTIME_BYTES,
-    blurb: 'Recommended',
-    note: 'Smallest download with the same cutout.',
+    note: 'Recommended. Smallest download with the same cutout.',
   },
   {
     id: 'maximum',
-    label: 'Maximum',
+    label: 'Uncompressed',
     model: 'isnet',
     downloadBytes: 176_149_806 + RUNTIME_BYTES,
-    blurb: 'Uncompressed weights',
-    note: 'Same cutout as Balanced in our tests; uses more memory.',
+    note: 'Uncompressed weights. Same cutout as Balanced in our tests; uses more memory.',
   },
 ]
 

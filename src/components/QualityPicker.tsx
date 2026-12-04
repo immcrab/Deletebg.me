@@ -14,7 +14,7 @@ export function QualityPicker({ value, onChange }: QualityPickerProps) {
         <span className="quality-picker__label" id="quality-label">
           Model
         </span>
-        <span className="quality-picker__meta">Same cutout &middot; uncompressed is 2&times; the download</span>
+        <span className="quality-picker__meta">Same cutout &middot; uncompressed model is 2&times; the size</span>
       </div>
 
       <div className="quality-picker__options">

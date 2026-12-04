@@ -96,13 +96,14 @@ export default function App() {
   }, [clearUrls])
 
   const begin = useCallback(
-    async (file: File) => {
+    async (file: File, overrideQuality?: Quality) => {
       const invalid = validateFile(file)
       if (invalid) {
         setError(invalid)
         return
       }
 
+      const runQuality = overrideQuality ?? quality
       setError(null)
 
       if (removerRef.current?.isBusy()) {
@@ -147,7 +148,7 @@ export default function App() {
       const publicPath = new URL('imgly/', document.baseURI).href
 
       try {
-        const blob = await getRemover().remove(file, publicPath, quality.model, (update) => {
+        const blob = await getRemover().remove(file, publicPath, runQuality.model, (update) => {
           if (runRef.current === runId) setProgress(update)
         })
 
@@ -159,7 +160,7 @@ export default function App() {
           url: resultUrl,
           size: blob.size,
           elapsedMs: performance.now() - startedAt,
-          modelLabel: quality.label,
+          modelLabel: runQuality.label,
         })
         setPhase('result')
       } catch (runError) {
@@ -175,12 +176,20 @@ export default function App() {
         }
       }
     },
-    [getRemover, quality.label, quality.model],
+    [getRemover, quality],
   )
 
   const onBrowse = useCallback(() => {
     fileInputRef.current?.click()
   }, [])
+
+  const otherQuality = getQuality(qualityId === 'balanced' ? 'maximum' : 'balanced')
+
+  const onTryOtherModel = useCallback(() => {
+    if (!job) return
+    setQualityId(otherQuality.id)
+    void begin(job.file, otherQuality)
+  }, [begin, job, otherQuality])
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
@@ -296,8 +305,9 @@ export default function App() {
             job={job}
             result={result}
             onDownload={onDownload}
-            onStartOver={resetWorkspace}
             onBrowse={onBrowse}
+            otherModelLabel={otherQuality.label}
+            onTryOtherModel={onTryOtherModel}
           />
         ) : (
           <Landing

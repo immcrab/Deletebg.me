@@ -1,19 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatBytes, formatDuration } from '../lib/files'
 import type { Job, RemovalResult } from '../types'
-import { CompareIcon, DownloadIcon, LockIcon, PlusIcon } from './Icons'
+import { CompareIcon, DownloadIcon, LockIcon, PlusIcon, SparkIcon } from './Icons'
 
 type ResultViewProps = {
   job: Job
   result: RemovalResult
   onDownload: () => void
-  onStartOver: () => void
   onBrowse: () => void
+  otherModelLabel: string
+  onTryOtherModel: () => void
 }
 
 const COMPACT_FRAME_WIDTH = 200
 
-export function ResultView({ job, result, onDownload, onStartOver, onBrowse }: ResultViewProps) {
+export function ResultView({
+  job,
+  result,
+  onDownload,
+  onBrowse,
+  otherModelLabel,
+  onTryOtherModel,
+}: ResultViewProps) {
   const [split, setSplit] = useState(50)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -185,6 +193,11 @@ export function ResultView({ job, result, onDownload, onStartOver, onBrowse }: R
                 <PlusIcon />
                 <span>Remove another</span>
               </button>
+
+              <button type="button" className="btn btn-ghost" onClick={onTryOtherModel}>
+                <SparkIcon />
+                <span>Try {otherModelLabel}</span>
+              </button>
             </div>
 
             <dl className="detail-list">
@@ -204,12 +217,7 @@ export function ResultView({ job, result, onDownload, onStartOver, onBrowse }: R
               </div>
               <div>
                 <dt>Model</dt>
-                <dd>
-                  {result.modelLabel}{' '}
-                  <button type="button" className="detail-change" onClick={onStartOver}>
-                    Change
-                  </button>
-                </dd>
+                <dd>{result.modelLabel}</dd>
               </div>
             </dl>
 

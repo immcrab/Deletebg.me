@@ -1504,27 +1504,6 @@ img {
   letter-spacing: 0.02em;
 }
 
-.detail-change {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--lime);
-  font: inherit;
-  letter-spacing: 0.02em;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.detail-change:hover {
-  color: var(--text);
-}
-
-.detail-change:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
-}
-
 .export-privacy {
   display: flex;
   align-items: flex-start;

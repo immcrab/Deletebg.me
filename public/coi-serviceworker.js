@@ -84,6 +84,9 @@ if (typeof window === 'undefined') {
         }
         const coepHasFailed = window.sessionStorage.getItem("coiCoepHasFailed");
 
+        // A successful load is a clean slate for the one-shot isolation retry below.
+        if (window.crossOriginIsolated) window.sessionStorage.removeItem("coiIsolationRetry");
+
         if (controlling) {
             // Reload only on the first failure.
             const reloadToDegrade = coi.coepDegrade() && !(
@@ -99,6 +102,17 @@ if (typeof window === 'undefined') {
                 !coi.quiet && console.log("Reloading page to degrade COEP.");
                 window.sessionStorage.setItem("coiReloadedBySelf", "coepdegrade");
                 coi.doReload("coepdegrade");
+            } else if (
+                !window.crossOriginIsolated &&
+                !window.sessionStorage.getItem("coiIsolationRetry")
+            ) {
+                // The worker controls the page but the document was not served with COOP/COEP
+                // (for example after a claim). Reload once to pick up the headers.
+                !coi.quiet && console.log("Reloading page to apply COOP/COEP headers.");
+                window.sessionStorage.setItem("coiIsolationRetry", "1");
+                window.sessionStorage.setItem("coiReloadedBySelf", "notisolated");
+                coi.doReload();
+                return;
             }
 
             if (coi.shouldDeregister()) {
@@ -141,9 +155,22 @@ if (typeof window === 'undefined') {
                     window.sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
                     coi.doReload();
                 };
+                const reloadIfNotIsolated = () => {
+                    if (reloading || window.crossOriginIsolated || !n.serviceWorker.controller) return;
+                    if (window.sessionStorage.getItem("coiIsolationRetry")) return;
+                    reloading = true;
+                    !coi.quiet && console.log("Reloading page to apply COOP/COEP headers.");
+                    window.sessionStorage.setItem("coiIsolationRetry", "1");
+                    window.sessionStorage.setItem("coiReloadedBySelf", "notisolated");
+                    coi.doReload();
+                };
+                const ensureHeadersApplied = () => {
+                    reloadIfUncontrolled();
+                    reloadIfNotIsolated();
+                };
 
-                reloadIfUncontrolled();
-                n.serviceWorker.ready.then(reloadIfUncontrolled).catch(() => {});
+                ensureHeadersApplied();
+                n.serviceWorker.ready.then(ensureHeadersApplied).catch(() => {});
             },
             (err) => {
                 !coi.quiet && console.error("COOP/COEP Service Worker failed to register:", err);
