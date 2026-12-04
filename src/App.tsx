@@ -15,8 +15,7 @@ import {
   UploadIcon,
 } from './components/Icons'
 import { FILE_ACCEPT, fileBaseName, formatBytes, loadImage, validateFile } from './lib/files'
-import { DEFAULT_QUALITY, QUALITIES, getQuality, type QualityId } from './lib/qualities'
-import type { Quality } from './lib/qualities'
+import { DEFAULT_QUALITY, QUALITIES, getQuality, type Quality, type QualityId } from './lib/qualities'
 import { Remover, type RemovalProgress } from './lib/remover'
 import type { Job, RemovalResult } from './types'
 
@@ -44,6 +43,12 @@ const INITIAL_PROGRESS: RemovalProgress = {
 
 type Phase = 'idle' | 'working' | 'result'
 
+type ResultSnapshot = {
+  job: Job
+  result: RemovalResult
+  qualityId: QualityId
+}
+
 export default function App() {
   const [phase, setPhase] = useState<Phase>('idle')
   const [job, setJob] = useState<Job | null>(null)
@@ -57,6 +62,7 @@ export default function App() {
   const originalUrlRef = useRef<string | null>(null)
   const resultUrlRef = useRef<string | null>(null)
   const runRef = useRef(0)
+  const rerunSnapshotRef = useRef<ResultSnapshot | null>(null)
 
   const quality = getQuality(qualityId)
 
@@ -87,6 +93,7 @@ export default function App() {
   const resetWorkspace = useCallback(() => {
     runRef.current += 1
     removerRef.current?.cancel()
+    rerunSnapshotRef.current = null
     clearUrls()
     setJob(null)
     setResult(null)
@@ -95,16 +102,25 @@ export default function App() {
     setError(null)
   }, [clearUrls])
 
+  const restoreRerun = useCallback((snapshot: ResultSnapshot) => {
+    rerunSnapshotRef.current = null
+    setJob(snapshot.job)
+    setResult(snapshot.result)
+    setQualityId(snapshot.qualityId)
+    setProgress(INITIAL_PROGRESS)
+    setPhase('result')
+  }, [])
+
   const begin = useCallback(
-    async (file: File, overrideQuality?: Quality) => {
+    async (file: File) => {
       const invalid = validateFile(file)
       if (invalid) {
         setError(invalid)
         return
       }
 
-      const runQuality = overrideQuality ?? quality
       setError(null)
+      rerunSnapshotRef.current = null
 
       if (removerRef.current?.isBusy()) {
         removerRef.current.cancel()
@@ -148,7 +164,7 @@ export default function App() {
       const publicPath = new URL('imgly/', document.baseURI).href
 
       try {
-        const blob = await getRemover().remove(file, publicPath, runQuality.model, (update) => {
+        const blob = await getRemover().remove(file, publicPath, quality.model, (update) => {
           if (runRef.current === runId) setProgress(update)
         })
 
@@ -160,7 +176,7 @@ export default function App() {
           url: resultUrl,
           size: blob.size,
           elapsedMs: performance.now() - startedAt,
-          modelLabel: runQuality.label,
+          modelId: quality.id,
         })
         setPhase('result')
       } catch (runError) {
@@ -183,13 +199,69 @@ export default function App() {
     fileInputRef.current?.click()
   }, [])
 
-  const otherQuality = getQuality(qualityId === 'balanced' ? 'maximum' : 'balanced')
+  const resultQuality = result ? getQuality(result.modelId) : quality
+  const otherQuality = getQuality(resultQuality.id === 'balanced' ? 'maximum' : 'balanced')
 
   const onTryOtherModel = useCallback(() => {
-    if (!job) return
-    setQualityId(otherQuality.id)
-    void begin(job.file, otherQuality)
-  }, [begin, job, otherQuality])
+    if (!job || !result || phase !== 'result') return
+    if (removerRef.current?.isBusy()) return
+
+    const snapshot: ResultSnapshot = { job, result, qualityId: result.modelId }
+    rerunSnapshotRef.current = snapshot
+    const runId = ++runRef.current
+    setError(null)
+    setProgress(INITIAL_PROGRESS)
+    setPhase('working')
+
+    const startedAt = performance.now()
+    const publicPath = new URL('imgly/', document.baseURI).href
+
+    void (async () => {
+      try {
+        const blob = await getRemover().remove(
+          job.file,
+          publicPath,
+          otherQuality.model,
+          (update) => {
+            if (runRef.current === runId) setProgress(update)
+          },
+        )
+
+        if (runRef.current !== runId) return
+
+        const nextUrl = URL.createObjectURL(blob)
+        const previousResultUrl = resultUrlRef.current
+        resultUrlRef.current = nextUrl
+        rerunSnapshotRef.current = null
+        setResult({
+          url: nextUrl,
+          size: blob.size,
+          elapsedMs: performance.now() - startedAt,
+          modelId: otherQuality.id,
+        })
+        setQualityId(otherQuality.id)
+        setPhase('result')
+        if (previousResultUrl) URL.revokeObjectURL(previousResultUrl)
+      } catch (runError) {
+        if (runRef.current !== runId) return
+        restoreRerun(snapshot)
+        setError(friendlyError(runError))
+      }
+    })()
+  }, [getRemover, job, result, phase, otherQuality, restoreRerun])
+
+  const cancelRun = useCallback(() => {
+    const snapshot = rerunSnapshotRef.current
+    if (!snapshot) {
+      resetWorkspace()
+      return
+    }
+
+    runRef.current += 1
+    removerRef.current?.cancel()
+    restoreRerun(snapshot)
+    setError(null)
+  }, [resetWorkspace, restoreRerun])
 
   const onFileInput = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0]
@@ -299,7 +371,7 @@ export default function App() {
         ) : null}
 
         {phase === 'working' && job ? (
-          <ProcessingView job={job} progress={progress} onCancel={resetWorkspace} />
+          <ProcessingView job={job} progress={progress} onCancel={cancelRun} />
         ) : phase === 'result' && job && result ? (
           <ResultView
             job={job}
@@ -307,6 +379,7 @@ export default function App() {
             onDownload={onDownload}
             onBrowse={onBrowse}
             otherModelLabel={otherQuality.label}
+            otherModelDownloadBytes={otherQuality.downloadBytes}
             onTryOtherModel={onTryOtherModel}
           />
         ) : (

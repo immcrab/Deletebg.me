@@ -69,6 +69,7 @@ function describeProgress(progress: RawProgress): RemovalProgress {
 export class Remover {
   private worker: Worker | null = null
   private pending: PendingJob | null = null
+  private model: RemovalModel | null = null
   private nextId = 1
 
   remove(
@@ -88,6 +89,13 @@ export class Remover {
     }
 
     const id = this.nextId++
+
+    // A worker keeps its ONNX session warm. Switching models must start a fresh
+    // worker, otherwise both sets of weights stay resident at once.
+    if (this.model !== model) {
+      this.terminateWorker()
+      this.model = model
+    }
 
     try {
       const worker = this.ensureWorker()
@@ -168,6 +176,7 @@ export class Remover {
   }
 
   private terminateWorker(): void {
+    this.model = null
     if (!this.worker) return
     this.worker.onmessage = null
     this.worker.onerror = null

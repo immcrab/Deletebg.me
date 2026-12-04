@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatBytes, formatDuration } from '../lib/files'
+import { approximateMegabytes, getQuality } from '../lib/qualities'
 import type { Job, RemovalResult } from '../types'
 import { CompareIcon, DownloadIcon, LockIcon, PlusIcon, SparkIcon } from './Icons'
 
@@ -9,6 +10,7 @@ type ResultViewProps = {
   onDownload: () => void
   onBrowse: () => void
   otherModelLabel: string
+  otherModelDownloadBytes: number
   onTryOtherModel: () => void
 }
 
@@ -20,6 +22,7 @@ export function ResultView({
   onDownload,
   onBrowse,
   otherModelLabel,
+  otherModelDownloadBytes,
   onTryOtherModel,
 }: ResultViewProps) {
   const [split, setSplit] = useState(50)
@@ -194,9 +197,16 @@ export function ResultView({
                 <span>Remove another</span>
               </button>
 
-              <button type="button" className="btn btn-ghost" onClick={onTryOtherModel}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={onTryOtherModel}
+                aria-label={`Try the ${otherModelLabel} model on this photo; first run downloads ${approximateMegabytes(otherModelDownloadBytes)}`}
+              >
                 <SparkIcon />
-                <span>Try {otherModelLabel}</span>
+                <span>
+                  Try {otherModelLabel} ({approximateMegabytes(otherModelDownloadBytes)})
+                </span>
               </button>
             </div>
 
@@ -217,7 +227,7 @@ export function ResultView({
               </div>
               <div>
                 <dt>Model</dt>
-                <dd>{result.modelLabel}</dd>
+                <dd>{getQuality(result.modelId).label}</dd>
               </div>
             </dl>
 

@@ -1,3 +1,5 @@
+import type { QualityId } from './lib/qualities'
+
 export type Job = {
   file: File
   url: string
@@ -9,5 +11,5 @@ export type RemovalResult = {
   url: string
   size: number
   elapsedMs: number
-  modelLabel: string
+  modelId: QualityId
 }
