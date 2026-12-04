@@ -1,5 +1,5 @@
 import { formatBytes } from './files'
-import type { RawProgress, RemovalWorkerMessage } from './removal-protocol'
+import type { RawProgress, RemovalModel, RemovalWorkerMessage } from './removal-protocol'
 
 export type RemovalProgress = {
   phase: 'download' | 'processing'
@@ -74,6 +74,7 @@ export class Remover {
   remove(
     file: File,
     publicPath: string,
+    model: RemovalModel,
     onProgress: (progress: RemovalProgress) => void,
   ): Promise<Blob> {
     if (this.pending) {
@@ -95,7 +96,7 @@ export class Remover {
         this.pending = { id, resolve, reject, onProgress }
 
         try {
-          worker.postMessage({ type: 'start', id, file, publicPath })
+          worker.postMessage({ type: 'start', id, file, publicPath, model })
         } catch (error) {
           this.pending = null
           reject(error instanceof Error ? error : new Error(String(error)))

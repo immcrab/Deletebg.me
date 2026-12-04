@@ -16,6 +16,7 @@ scope.onmessage = (event) => {
     try {
       const blob = await runRemoval(request.file, {
         publicPath: request.publicPath,
+        model: request.model,
         onProgress: (progress) => {
           scope.postMessage({ type: 'progress', id: request.id, ...progress })
         },

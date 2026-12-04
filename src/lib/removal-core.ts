@@ -1,8 +1,9 @@
 import type { Config } from '@imgly/background-removal'
-import type { RawProgress } from './removal-protocol'
+import type { RawProgress, RemovalModel } from './removal-protocol'
 
 export type RemovalOptions = {
   publicPath: string
+  model: RemovalModel
   onProgress?: (progress: RawProgress) => void
 }
 
@@ -16,7 +17,7 @@ export async function runRemoval(file: Blob, options: RemovalOptions): Promise<B
 
   const config: Config = {
     publicPath: options.publicPath,
-    model: 'isnet_fp16',
+    model: options.model,
     // The build strips the WebGPU/JSEP runtime, so pin the CPU/WASM path.
     device: 'cpu',
     output: { format: 'image/png' },

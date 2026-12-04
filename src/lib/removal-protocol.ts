@@ -4,11 +4,14 @@ export type RawProgress = {
   total: number
 }
 
+export type RemovalModel = 'isnet' | 'isnet_fp16' | 'isnet_quint8'
+
 export type StartRemovalRequest = {
   type: 'start'
   id: number
   file: File
   publicPath: string
+  model: RemovalModel
 }
 
 export type RemovalWorkerMessage =

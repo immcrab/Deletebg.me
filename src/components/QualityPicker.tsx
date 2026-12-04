@@ -1,0 +1,48 @@
+import { approximateMegabytes, QUALITIES } from '../lib/qualities'
+import type { Quality, QualityId } from '../lib/qualities'
+import { formatBytes } from '../lib/files'
+
+type QualityPickerProps = {
+  value: Quality
+  onChange: (id: QualityId) => void
+}
+
+export function QualityPicker({ value, onChange }: QualityPickerProps) {
+  return (
+    <div className="quality-picker" role="group" aria-labelledby="quality-label">
+      <div className="quality-picker__head">
+        <span className="quality-picker__label" id="quality-label">
+          Model quality
+        </span>
+        <span className="quality-picker__meta">Bigger model &middot; better edges &middot; slower</span>
+      </div>
+
+      <div className="quality-picker__options">
+        {QUALITIES.map((option) => (
+          <label
+            key={option.id}
+            className={`quality-option${option.id === value.id ? ' is-active' : ''}`}
+          >
+            <input
+              className="visually-hidden"
+              type="radio"
+              name="model-quality"
+              value={option.id}
+              checked={option.id === value.id}
+              onChange={() => onChange(option.id)}
+            />
+            <span className="quality-option__name">{option.label}</span>
+            <span className="quality-option__size">
+              &asymp;{approximateMegabytes(option.downloadBytes)}
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <p className="quality-picker__note" aria-live="polite">
+        <b>{value.label}</b> &middot; {value.blurb} &middot; {formatBytes(value.downloadBytes)}{' '}
+        one-time download, cached after
+      </p>
+    </div>
+  )
+}

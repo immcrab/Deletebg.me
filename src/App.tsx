@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { DropZone } from './components/DropZone'
 import { ProcessingView } from './components/ProcessingView'
+import { QualityPicker } from './components/QualityPicker'
 import { ResultView } from './components/ResultView'
 import {
   AlertIcon,
@@ -13,9 +14,26 @@ import {
   SparkIcon,
   UploadIcon,
 } from './components/Icons'
-import { FILE_ACCEPT, fileBaseName, loadImage, validateFile } from './lib/files'
+import { FILE_ACCEPT, fileBaseName, formatBytes, loadImage, validateFile } from './lib/files'
+import { DEFAULT_QUALITY, QUALITIES, getQuality, type QualityId } from './lib/qualities'
+import type { Quality } from './lib/qualities'
 import { Remover, type RemovalProgress } from './lib/remover'
 import type { Job, RemovalResult } from './types'
+
+const QUALITY_STORAGE_KEY = 'deletebg.quality'
+
+function readStoredQuality(): QualityId {
+  try {
+    const stored = window.localStorage.getItem(QUALITY_STORAGE_KEY)
+    if (stored && QUALITIES.some((option) => option.id === stored)) {
+      return stored as QualityId
+    }
+  } catch {
+    // Storage can be blocked in private modes; fall back to the default.
+  }
+
+  return DEFAULT_QUALITY
+}
 
 const INITIAL_PROGRESS: RemovalProgress = {
   phase: 'download',
@@ -32,12 +50,23 @@ export default function App() {
   const [result, setResult] = useState<RemovalResult | null>(null)
   const [progress, setProgress] = useState<RemovalProgress>(INITIAL_PROGRESS)
   const [error, setError] = useState<string | null>(null)
+  const [qualityId, setQualityId] = useState<QualityId>(readStoredQuality)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const removerRef = useRef<Remover | null>(null)
   const originalUrlRef = useRef<string | null>(null)
   const resultUrlRef = useRef<string | null>(null)
   const runRef = useRef(0)
+
+  const quality = getQuality(qualityId)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(QUALITY_STORAGE_KEY, qualityId)
+    } catch {
+      // Remembering the choice is a nicety; never let blocked storage break a cutout.
+    }
+  }, [qualityId])
 
   const getRemover = useCallback(() => {
     if (!removerRef.current) removerRef.current = new Remover()
@@ -118,7 +147,7 @@ export default function App() {
       const publicPath = new URL('imgly/', document.baseURI).href
 
       try {
-        const blob = await getRemover().remove(file, publicPath, (update) => {
+        const blob = await getRemover().remove(file, publicPath, quality.model, (update) => {
           if (runRef.current === runId) setProgress(update)
         })
 
@@ -145,7 +174,7 @@ export default function App() {
         }
       }
     },
-    [getRemover],
+    [getRemover, quality.model],
   )
 
   const onBrowse = useCallback(() => {
@@ -258,9 +287,20 @@ export default function App() {
         {phase === 'working' && job ? (
           <ProcessingView job={job} progress={progress} onCancel={resetWorkspace} />
         ) : phase === 'result' && job && result ? (
-          <ResultView job={job} result={result} onDownload={onDownload} onBrowse={onBrowse} />
+          <ResultView
+            job={job}
+            result={result}
+            quality={quality}
+            onDownload={onDownload}
+            onStartOver={resetWorkspace}
+          />
         ) : (
-          <Landing onFile={(file) => void begin(file)} onBrowse={onBrowse} />
+          <Landing
+            onFile={(file) => void begin(file)}
+            onBrowse={onBrowse}
+            quality={quality}
+            onQualityChange={setQualityId}
+          />
         )}
       </main>
 
@@ -304,9 +344,13 @@ function ErrorBanner({ message, onDismiss }: { message: string; onDismiss: () =>
 function Landing({
   onFile,
   onBrowse,
+  quality,
+  onQualityChange,
 }: {
   onFile: (file: File) => void
   onBrowse: () => void
+  quality: Quality
+  onQualityChange: (id: QualityId) => void
 }) {
   return (
     <>
@@ -329,6 +373,8 @@ function Landing({
             for.
           </p>
 
+          <QualityPicker value={quality} onChange={onQualityChange} />
+
           <div className="dropzone-wrap">
             <DropZone onFile={onFile} onBrowse={onBrowse} />
           </div>
@@ -350,7 +396,10 @@ function Landing({
 
           <p className="model-note">
             <CpuIcon />
-            <span>First run downloads the 100 MB local engine once. It&rsquo;s cached after that.</span>
+            <span>
+              First run downloads the {quality.label} engine ({formatBytes(quality.downloadBytes)})
+              once. It&rsquo;s cached after that.
+            </span>
           </p>
         </div>
       </section>
@@ -399,7 +448,8 @@ function HowItWorks() {
             <h3>The model cuts out</h3>
             <p>
               An open-source segmentation model runs inside a web worker and traces the subject.
-              The first run fetches the 100 MB engine once, then it&rsquo;s cached on your device.
+              The first run fetches the engine for your chosen quality once, then it&rsquo;s cached on
+              your device.
             </p>
           </article>
 
