@@ -9,6 +9,7 @@ export type Quality = {
   /** Bytes fetched on first use: the model plus the CPU ONNX runtime. */
   downloadBytes: number
   blurb: string
+  note: string
 }
 
 // The sizes come from the self-hosted manifest in public/imgly/resources.json.
@@ -21,14 +22,16 @@ export const QUALITIES: readonly Quality[] = [
     label: 'Balanced',
     model: 'isnet_fp16',
     downloadBytes: 88_152_708 + RUNTIME_BYTES,
-    blurb: 'Sharp edges at half the size',
+    blurb: 'Recommended',
+    note: 'Smallest download with the same cutout.',
   },
   {
     id: 'maximum',
     label: 'Maximum',
     model: 'isnet',
     downloadBytes: 176_149_806 + RUNTIME_BYTES,
-    blurb: 'Full-precision model, finest edges',
+    blurb: 'Uncompressed weights',
+    note: 'Same cutout as Balanced in our tests; uses more memory.',
   },
 ]
 

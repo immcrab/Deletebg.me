@@ -47,7 +47,7 @@ export function ProcessingView({ job, progress, onCancel }: ProcessingViewProps)
 
             <p className="processing__lead">
               {isDownloading
-                ? 'The model downloads once, then stays cached in your browser. Your photo is already on your device and stays there.'
+                ? 'The model downloads on first use, then your browser caches it for next time. Your photo is already on your device and stays there.'
                 : 'The model is tracing your subject and cleaning up the edges. All of this happens locally, on your device.'}
             </p>
 

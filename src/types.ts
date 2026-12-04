@@ -9,4 +9,5 @@ export type RemovalResult = {
   url: string
   size: number
   elapsedMs: number
+  modelLabel: string
 }

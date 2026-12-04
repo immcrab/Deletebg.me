@@ -159,6 +159,7 @@ export default function App() {
           url: resultUrl,
           size: blob.size,
           elapsedMs: performance.now() - startedAt,
+          modelLabel: quality.label,
         })
         setPhase('result')
       } catch (runError) {
@@ -174,7 +175,7 @@ export default function App() {
         }
       }
     },
-    [getRemover, quality.model],
+    [getRemover, quality.label, quality.model],
   )
 
   const onBrowse = useCallback(() => {
@@ -201,6 +202,10 @@ export default function App() {
   useEffect(() => {
     if (error) window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [error])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [phase])
 
   useEffect(() => {
     if (phase === 'working') return
@@ -290,9 +295,9 @@ export default function App() {
           <ResultView
             job={job}
             result={result}
-            quality={quality}
             onDownload={onDownload}
             onStartOver={resetWorkspace}
+            onBrowse={onBrowse}
           />
         ) : (
           <Landing
@@ -397,8 +402,8 @@ function Landing({
           <p className="model-note">
             <CpuIcon />
             <span>
-              First run downloads the {quality.label} engine ({formatBytes(quality.downloadBytes)})
-              once. It&rsquo;s cached after that.
+              First run downloads the {quality.label} model ({formatBytes(quality.downloadBytes)})
+              once; your browser caches it for next time.
             </span>
           </p>
         </div>
@@ -448,8 +453,8 @@ function HowItWorks() {
             <h3>The model cuts out</h3>
             <p>
               An open-source segmentation model runs inside a web worker and traces the subject.
-              The first run fetches the engine for your chosen quality once, then it&rsquo;s cached on
-              your device.
+              The first run fetches the model you picked once; your browser caches it for next
+              time.
             </p>
           </article>
 
@@ -542,7 +547,7 @@ function friendlyError(error: unknown): string {
   }
 
   if (/fetch|network|resource|engine|session|model|load|404/i.test(message)) {
-    return "The local AI model couldn't be loaded. Check your connection and try again — your image was never uploaded."
+    return "The local AI model couldn't be loaded. Check your connection and try again; reload the page if it keeps happening. Your image was never uploaded."
   }
 
   return 'Something went wrong while deleting the background. Your image stayed on your device. Please try again.'

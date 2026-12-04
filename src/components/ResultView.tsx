@@ -1,20 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { formatBytes, formatDuration } from '../lib/files'
-import type { Quality } from '../lib/qualities'
 import type { Job, RemovalResult } from '../types'
 import { CompareIcon, DownloadIcon, LockIcon, PlusIcon } from './Icons'
 
 type ResultViewProps = {
   job: Job
   result: RemovalResult
-  quality: Quality
   onDownload: () => void
   onStartOver: () => void
+  onBrowse: () => void
 }
 
 const COMPACT_FRAME_WIDTH = 200
 
-export function ResultView({ job, result, quality, onDownload, onStartOver }: ResultViewProps) {
+export function ResultView({ job, result, onDownload, onStartOver, onBrowse }: ResultViewProps) {
   const [split, setSplit] = useState(50)
   const headingRef = useRef<HTMLHeadingElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
@@ -182,7 +181,7 @@ export function ResultView({ job, result, quality, onDownload, onStartOver }: Re
               </button>
               <p className="export-note">Free &middot; no watermark &middot; original resolution</p>
 
-              <button type="button" className="btn btn-secondary" onClick={onStartOver}>
+              <button type="button" className="btn btn-secondary" onClick={onBrowse}>
                 <PlusIcon />
                 <span>Remove another</span>
               </button>
@@ -205,7 +204,12 @@ export function ResultView({ job, result, quality, onDownload, onStartOver }: Re
               </div>
               <div>
                 <dt>Model</dt>
-                <dd>{quality.label}</dd>
+                <dd>
+                  {result.modelLabel}{' '}
+                  <button type="button" className="detail-change" onClick={onStartOver}>
+                    Change
+                  </button>
+                </dd>
               </div>
             </dl>
 

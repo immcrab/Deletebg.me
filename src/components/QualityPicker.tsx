@@ -9,12 +9,12 @@ type QualityPickerProps = {
 
 export function QualityPicker({ value, onChange }: QualityPickerProps) {
   return (
-    <div className="quality-picker" role="group" aria-labelledby="quality-label">
+    <div className="quality-picker" role="radiogroup" aria-labelledby="quality-label">
       <div className="quality-picker__head">
         <span className="quality-picker__label" id="quality-label">
-          Model quality
+          Model
         </span>
-        <span className="quality-picker__meta">Bigger model &middot; better edges &middot; slower</span>
+        <span className="quality-picker__meta">Same cutout &middot; uncompressed is 2&times; the download</span>
       </div>
 
       <div className="quality-picker__options">
@@ -40,8 +40,8 @@ export function QualityPicker({ value, onChange }: QualityPickerProps) {
       </div>
 
       <p className="quality-picker__note" aria-live="polite">
-        <b>{value.label}</b> &middot; {value.blurb} &middot; {formatBytes(value.downloadBytes)}{' '}
-        one-time download, cached after
+        <b>{value.label}</b> &middot; {value.note} {formatBytes(value.downloadBytes)} first-run
+        download, cached by your browser.
       </p>
     </div>
   )
