@@ -131,12 +131,19 @@ if (typeof window === 'undefined') {
                     coi.doReload();
                 });
 
-                // If the registration is active, but it's not controlling the page
-                if (registration.active && !n.serviceWorker.controller) {
+                // The worker may still be installing when register() resolves. Wait for it to
+                // activate before deciding whether this page needs a reload to be controlled.
+                let reloading = false;
+                const reloadIfUncontrolled = () => {
+                    if (reloading || n.serviceWorker.controller || !registration.active) return;
+                    reloading = true;
                     !coi.quiet && console.log("Reloading page to make use of COOP/COEP Service Worker.");
                     window.sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
                     coi.doReload();
-                }
+                };
+
+                reloadIfUncontrolled();
+                n.serviceWorker.ready.then(reloadIfUncontrolled).catch(() => {});
             },
             (err) => {
                 !coi.quiet && console.error("COOP/COEP Service Worker failed to register:", err);
